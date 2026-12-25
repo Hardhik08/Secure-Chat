@@ -1,0 +1,193 @@
+/* The look comes from security envelopes: pale paper outside, and a blue
+   pattern printed on the lining so nobody can read the letter through it. */
+
+@font-face {
+  font-family: "Atkinson Next";
+  src: url("../fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f3f6fc;
+  --sheet: #ffffff;
+  --tint: #c9d5ee;
+  --blue: #2f4fa3;
+  --ink: #14204a;
+  --soft: #4a5680;
+  --red: #b3263e;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 "Atkinson Next", system-ui, sans-serif;
+}
+
+h1, h2, p, ul { margin: 0; padding: 0; }
+h1 { font-size: 1.125rem; font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+
+body:not([data-view="home"]) .only-home,
+body:not([data-view="chat"]) .only-chat,
+body:not([data-view="over"]) .only-over { display: none; }
+
+/* Header */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  flex-wrap: wrap;
+  padding: 0.75rem clamp(1rem, 4vw, 3rem);
+}
+.chat-info { flex: 1 1 20rem; }
+#codeLine strong { font-size: 1.125em; font-variant-numeric: tabular-nums; }
+
+/* The dots */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  height: clamp(15rem, 46dvh, 30rem);
+  background: var(--tint);
+}
+.stage canvas { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
+
+/* At the start the stage is the lining of an open envelope. */
+body[data-view="home"] .stage { clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%); }
+body[data-view="chat"] { height: 100dvh; }
+body[data-view="chat"] .stage { flex: 1; height: auto; min-height: 10rem; }
+body[data-view="over"] .stage { height: 30dvh; }
+
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+.cover:hover { background: var(--tint); }
+
+/* Start page */
+
+main {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem clamp(2rem, 7vw, 6rem); }
+.pair section, .pair form { display: grid; gap: 0.75rem; align-content: start; justify-items: start; }
+.pair form, .pair input { width: 100%; }
+
+.id { font-weight: 600; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.id::placeholder { font-weight: 400; letter-spacing: 0; }
+.big { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; user-select: all; }
+.hint { color: var(--soft); max-width: 44ch; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.notice { margin-bottom: 1.5rem; padding: 0.75rem 1rem; background: var(--sheet); border-left: 4px solid var(--red); }
+
+.requests { list-style: none; }
+.requests li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--sheet);
+  border: 2px solid var(--blue);
+  border-radius: 8px;
+}
+.requests p { margin-right: auto; }
+
+.invite { display: flex; flex-wrap: wrap; gap: 1.25rem; width: 100%; padding-top: 0.5rem; }
+.invite > div { display: grid; gap: 0.5rem; justify-items: start; flex: 1 1 14rem; }
+.invite img { image-rendering: pixelated; }
+
+/* Controls */
+
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--blue);
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: var(--ink); border-color: var(--ink); }
+button.quiet { background: transparent; color: var(--blue); }
+button.quiet:hover { background: var(--tint); border-color: var(--blue); }
+button.danger { background: var(--red); border-color: var(--red); }
+button.danger:hover { background: #8a1a2e; border-color: #8a1a2e; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+input:not([type="range"]) {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--soft);
+  border-radius: 6px;
+  background: var(--sheet);
+}
+input::placeholder { color: var(--soft); opacity: 1; }
+input[type="range"] { accent-color: var(--blue); vertical-align: middle; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Chat */
+
+.desk { display: grid; gap: 0.75rem; padding: 0.75rem clamp(1rem, 4vw, 3rem) 1rem; }
+
+.hold {
+  position: relative;
+  overflow: hidden;
+  min-height: 4rem;
+  font-size: 1.25rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold span { pointer-events: none; }
+.hold-bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--tint); }
+
+#compose { display: flex; gap: 0.75rem; }
+#draft { flex: 1; min-width: 0; caret-color: var(--ink); }
+/* What you type shows only in the dots, never as ordinary text. */
+#draft:not(:placeholder-shown) { color: transparent; }
+#draft::selection { background: var(--tint); color: transparent; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 2rem; color: var(--soft); font-size: 0.9375rem; }
+#sentStatus { margin-right: auto; }
+
+/* End and demo pages */
+
+.over { display: grid; gap: 1rem; justify-items: start; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-bottom: 1rem; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 44rem) {
+  .pair { grid-template-columns: 1fr; }
+  .bar { gap: 0.25rem 1rem; }
+  .bar h1 { margin-right: auto; }
+  .chat-info { order: 3; flex-basis: 100%; font-size: 0.9375rem; }
+  body[data-view="chat"] .foot p:last-child { display: none; }
+}
+
+@media print {
+  body { display: none; }
+}

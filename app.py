@@ -1,92 +1,91 @@
+"""Secure Chat: two people, moving dots, nothing kept.
+
+Run with:  python app.py
+"""
+import json
+import logging
+
 from flask import Flask, render_template, request
-from flask_socketio import SocketIO, emit, join_room, leave_room
-import random
-import string
+from flask_socketio import SocketIO
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-app = Flask(__name__)
-socketio = SocketIO(app, cors_allowed_origins="*")
+from chat.events import register_events
+from chat.hub import Hub, Limiter
+from config import from_env
+from database.connection import Database
+from database.utilsDB import Store
 
-users = {}  # Stores user_id -> session ID
-active_chats = {}  # Stores sender_id -> receiver_id mapping
-chat_history = {}  # Stores chat messages
+HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
+        "img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+        "frame-ancestors 'none'"
+    ),
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Permissions-Policy": "display-capture=(), camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
 
-@app.route('/')
-def index():
-    return render_template('index.html')
 
-@socketio.on('register')
-def handle_register(data):
-    user_id = data.get('user_id')
-    if user_id and user_id not in users:
-        users[user_id] = request.sid
-        emit('registration_success', {'user_id': user_id}, room=request.sid)
+def create_app(cfg):
+    app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+    if cfg.trusted_proxies:
+        n = cfg.trusted_proxies
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=n)
 
-@socketio.on('send_request')
-def handle_send_request(data):
-    sender_id = data.get('sender_id')
-    receiver_id = data.get('receiver_id')
+    # No cors_allowed_origins: only pages from this site may connect.
+    socketio = SocketIO(
+        app,
+        async_mode="threading",
+        ping_interval=5,
+        ping_timeout=8,
+        max_http_buffer_size=16 * 1024,
+    )
+    store = Store(Database(cfg))
+    finish = register_events(socketio, Hub(), store, Limiter(), cfg)
 
-    if receiver_id in users:
-        emit('receive_request', {'sender_id': sender_id}, room=users[receiver_id])
-        emit('request_sent', {'success': True}, room=request.sid)
-    else:
-        emit('request_sent', {'success': False}, room=request.sid)
+    @app.get("/")
+    def index():
+        return render_template("index.html")
 
-@socketio.on('accept_request')
-def handle_accept_request(data):
-    sender_id = data.get('sender_id')
-    receiver_id = data.get('receiver_id')
+    @app.get("/demo")
+    def demo():
+        return render_template("demo.html")
 
-    if sender_id in users and receiver_id in users:
-        active_chats[sender_id] = receiver_id
-        active_chats[receiver_id] = sender_id
-        join_room(sender_id)
-        join_room(receiver_id)
+    @app.post("/leave")
+    def leave():
+        """Sent by the browser as a tab closes, so the chat ends straight away."""
+        try:
+            data = json.loads(request.get_data(as_text=True))
+            user, token = data["id"], data["token"]
+        except (ValueError, KeyError, TypeError):
+            return "", 400
+        if store.check_token(user, token):
+            finish(user, "closed")
+        return "", 204
 
-        chat_history[sender_id] = []
-        chat_history[receiver_id] = []
+    @app.after_request
+    def add_headers(response):
+        response.headers.update(HEADERS)
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
-        emit('request_accepted', {}, room=users[sender_id])
-        emit('request_accepted', {}, room=users[receiver_id])
+    return app, socketio
 
-@socketio.on('send_message')
-def handle_send_message(data):
-    sender_id = data.get('sender_id')
-    receiver_id = data.get('receiver_id')
-    message = data.get('message')
 
-    if sender_id in active_chats and active_chats[sender_id] == receiver_id:
-        chat_history[sender_id].append({'sender': sender_id, 'message': message})
-        chat_history[receiver_id].append({'sender': sender_id, 'message': message})
+def main():
+    cfg = from_env()
+    # The default server log writes every visitor's IP address. Keep errors only.
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    app, socketio = create_app(cfg)
+    scheme = "https" if cfg.https else "http"
+    print(f"Secure Chat is running at {scheme}://{cfg.host}:{cfg.port}", flush=True)
+    options = {"ssl_context": "adhoc"} if cfg.https else {}
+    socketio.run(app, host=cfg.host, port=cfg.port, allow_unsafe_werkzeug=True, **options)
 
-        emit('receive_message', {'sender_id': sender_id, 'message': message}, room=users[receiver_id])
 
-@socketio.on('close_chat')
-def handle_close_chat(data):
-    user1 = data.get('user1')
-    user2 = data.get('user2')
-
-    if user1 in active_chats and active_chats[user1] == user2:
-        encrypted_chat = encrypt_chat(chat_history[user1])
-
-        emit('chat_closed', {'encrypted_chat': encrypted_chat}, room=users[user1])
-        emit('chat_closed', {'encrypted_chat': encrypted_chat}, room=users[user2])
-
-        leave_room(user1)
-        leave_room(user2)
-
-        del active_chats[user1]
-        del active_chats[user2]
-        del chat_history[user1]
-        del chat_history[user2]
-
-def encrypt_chat(messages):
-    encrypted_data = []
-    chars = string.ascii_letters + string.digits + "!@#$%^&*()"
-    for msg in messages:
-        encrypted_message = ''.join(random.choices(chars, k=12))  # 12-character random string
-        encrypted_data.append({'sender': msg['sender'], 'message': encrypted_message})
-    return encrypted_data
-
-if __name__ == '__main__':
-    socketio.run(app, debug=True)
+if __name__ == "__main__":
+    main()

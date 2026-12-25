@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Chat</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='vendor/qrcode.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" type="module"></script>
+</head>
+<body data-view="home">
+  <header class="bar">
+    <h1>Secure Chat by Hardhik</h1>
+    <div class="chat-info only-chat">
+      <p>Talking to <span id="peerId" class="id"></span></p>
+      <p id="codeLine">Setting up encryption…</p>
+    </div>
+    <button id="endChat" class="danger only-chat" type="button">End chat</button>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <button id="cover" class="cover" type="button" hidden></button>
+  </div>
+
+  <main class="only-home">
+    <p id="notice" class="notice" role="status" hidden></p>
+    <button id="playDots" class="quiet" type="button" hidden>Play the moving dots</button>
+
+    <ul id="requests" class="requests" aria-label="Chat requests" aria-live="polite"></ul>
+
+    <div class="pair">
+      <section aria-labelledby="mineTitle">
+        <h2 id="mineTitle">Your ID</h2>
+        <p id="myId" class="id big">Getting your ID…</p>
+        <p class="hint">Send it to the person you want to talk to. It's new every visit and stops working when you leave.</p>
+        <div class="row">
+          <button id="copyId" type="button" disabled>Copy ID</button>
+          <button id="makeInvite" class="quiet" type="button" disabled>Make invite link</button>
+        </div>
+        <div id="invite" class="invite" hidden>
+          <img id="inviteQr" alt="QR code for your invite link" width="148" height="148">
+          <div>
+            <label for="inviteLink">Invite link</label>
+            <input id="inviteLink" readonly>
+            <p class="hint">Works once, for 10 minutes. You still choose whether to accept.</p>
+            <button id="copyInvite" type="button">Copy link</button>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="theirsTitle">
+        <h2 id="theirsTitle">Start a chat</h2>
+        <form id="connect">
+          <label for="theirId">Their ID</label>
+          <input id="theirId" class="id" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="16 letters and numbers">
+          <div class="row">
+            <button id="sendRequest" type="submit" disabled>Send request</button>
+            <button id="cancelRequest" class="quiet" type="button" hidden>Cancel request</button>
+          </div>
+        </form>
+        <p id="requestStatus" class="hint" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <section class="desk only-chat" aria-label="Messages">
+    <button id="hold" class="hold" type="button" disabled>
+      <span id="holdLabel">No messages waiting</span>
+      <span id="holdBar" class="hold-bar"></span>
+    </button>
+    <form id="compose">
+      <label for="draft" class="sr">Message</label>
+      <input id="draft" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="240" placeholder="Type here, read it above" disabled>
+      <button id="send" type="submit" disabled>Send</button>
+    </form>
+    <div class="foot">
+      <p id="sentStatus" role="status"></p>
+      <label class="size">Text size <input id="textSize" type="range" min="40" max="120" step="4"></label>
+      <label class="size">Dot speed <input id="dotSpeed" type="range" min="10" max="60" step="5"></label>
+      <p>Press Esc twice to end the chat and blank this page.</p>
+    </div>
+  </section>
+
+  <main class="only-over over">
+    <h2 id="overTitle">Chat ended</h2>
+    <p>The messages and both IDs are gone. Nothing was saved.</p>
+    <button id="restart" type="button">Get a new ID</button>
+  </main>
+</body>
+</html>

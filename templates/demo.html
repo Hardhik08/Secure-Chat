@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moving dots test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/demo.js') }}" type="module"></script>
+</head>
+<body data-view="demo">
+  <header class="bar"><h1>Moving dots test</h1></header>
+  <div class="stage" id="stage"><canvas id="dots" aria-hidden="true"></canvas></div>
+  <main>
+    <div class="controls">
+      <label>Text <input id="text" value="Can you read this?" maxlength="80" autocomplete="off"></label>
+      <label>Text size <input id="size" type="range" min="40" max="160" step="4" value="88"></label>
+      <label>Dot size <input id="dot" type="range" min="1" max="5" step="1" value="2"></label>
+      <label>Speed <input id="speed" type="range" min="10" max="60" step="5" value="20"></label>
+      <button id="freeze" type="button">Freeze the dots</button>
+    </div>
+    <p class="hint">Freezing shows exactly what a screenshot gets. Try your own screenshot, a phone photo and a phone video too.</p>
+  </main>
+</body>
+</html>
